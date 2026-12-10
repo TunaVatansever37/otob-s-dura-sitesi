@@ -3,67 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Akıllı Otobüs ve Durak Takip Sistemi</title>
+    <title>Kent İçi Toplu Taşıma ve Durak Yönetim Sistemi</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <div class="header-content">
-            <h1>🚌 Canlı Otobüs & Rota Takip Sistemi</h1>
-            <div class="sim-controls">
-                <span id="clock">14:00</span>
-                <button id="speedBtn" onclick="toggleSpeed()">Hız: 1x</button>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="brand-code">İETT / ULAŞIM</span>
+                <h1>Toplu Taşıma ve Canlı Durak Takip Sistemi</h1>
+            </div>
+            <div class="system-status">
+                <div class="status-pill">
+                    <span class="status-label">Sistem Saati:</span>
+                    <strong id="clock">14:00</strong>
+                </div>
+                <div class="status-pill">
+                    <span class="status-label">Genel Trafik:</span>
+                    <strong id="trafficStatus" class="text-moderate">Orta Yoğunluk</strong>
+                </div>
+                <button id="speedBtn" class="btn-outline" onclick="toggleSpeed()">Simülasyon Hızı: 1x</button>
             </div>
         </div>
     </header>
 
-    <main class="container">
-        <!-- SOL PANEL: ROTA HESAPLAYICI & DURAK SORGULAMA -->
-        <section class="panel left-panel">
-            <!-- Rota Planlayıcı -->
-            <div class="card">
-                <h2>🧭 Nereye Gideceksin?</h2>
-                <div class="form-group">
-                    <label for="startStop">Bulunduğun Durak:</label>
+    <main class="layout">
+        <!-- SOL PANEL: SORGULAMA VE ROTA -->
+        <aside class="sidebar">
+            <!-- 1. Güzergah ve Aktarma Planlayıcı -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Güzergah ve Süre Hesaplama</h2>
+                    <span class="panel-tag">Direkt + Aktarmalı</span>
+                </div>
+                <div class="form-row">
+                    <label for="startStop">Bulunduğunuz Durak</label>
                     <select id="startStop"></select>
                 </div>
-                <div class="form-group">
-                    <label for="endStop">Hedef Durak:</label>
+                <div class="form-row">
+                    <label for="endStop">Hedef Durak</label>
                     <select id="endStop"></select>
                 </div>
-                <button class="primary-btn" onclick="calculateRoute()">Rota & Süre Hesapla</button>
-                
-                <div id="routeResult" class="route-result hidden"></div>
+                <div class="button-group">
+                    <button class="btn-primary" onclick="calculateRoute()">Rota Oluştur</button>
+                    <button class="btn-secondary" onclick="swapStops()" title="Durakları Değiştir">Yön Değiştir</button>
+                </div>
+                <div id="routeResult" class="result-box hidden"></div>
+            </section>
+
+            <!-- 2. Durak Bazlı Yaklaşan Araçlar -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Durağa Yaklaşan Araçlar</h2>
+                    <span class="panel-tag">Canlı Süre</span>
+                </div>
+                <div class="form-row">
+                    <label for="inspectStop">İncelenecek Durak</label>
+                    <select id="inspectStop" onchange="updateStopDetails()"></select>
+                </div>
+                <div id="stopMetaInfo" class="stop-meta"></div>
+                <div id="arrivalsList" class="arrivals-container"></div>
+            </section>
+        </aside>
+
+        <!-- SAĞ PANEL: ÇOK YOLLU HARİTA VE FİLO TABLOSU -->
+        <section class="main-content">
+            <div class="panel">
+                <div class="map-toolbar">
+                    <div>
+                        <h2>Şehir İçi Hat Ağı ve Canlı Konumlar</h2>
+                        <p class="muted-text" id="activeLineSummary">Tüm hatlar gösteriliyor. Detay için haritadaki duraklara veya araçlara tıklayın.</p>
+                    </div>
+                    <div class="filter-bar" id="lineFilters"></div>
+                </div>
+
+                <!-- Kıvrımlı ve Çok Kollu SVG Harita -->
+                <div class="map-wrapper">
+                    <svg id="networkMap" viewBox="0 0 920 520" preserveAspectRatio="xMidYMid meet">
+                        <!-- Arka plan ızgara ve semt bölgeleri -->
+                        <defs>
+                            <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+                            </pattern>
+                        </defs>
+                        <rect width="920" height="520" fill="url(#gridPattern)" />
+                        
+                        <!-- Coğrafi Referans Çizgileri (Sahil Şeridi & Boğaz Hattı) -->
+                        <path d="M 0 460 Q 320 440, 560 390 T 920 420 L 920 520 L 0 520 Z" fill="#f0f9ff" />
+                        <path d="M 550 0 Q 585 210, 560 390" fill="none" stroke="#e0f2fe" stroke-width="26" />
+                        <text x="530" y="35" fill="#94a3b8" font-size="11" font-weight="600">BOĞAZ HATTI</text>
+                        <text x="40" y="495" fill="#94a3b8" font-size="11" font-weight="600">MARMARA SAHİL ŞERİDİ</text>
+
+                        <!-- Güzergah Yolları (JS ile çizilecek) -->
+                        <g id="routesLayer"></g>
+                        <!-- Durak Noktaları (JS ile çizilecek) -->
+                        <g id="stopsLayer"></g>
+                        <!-- Hareketli Otobüsler (JS ile çizilecek) -->
+                        <g id="busesLayer"></g>
+                    </svg>
+                </div>
+
+                <!-- Harita Altı Lejant -->
+                <div class="map-legend">
+                    <span><i class="legend-dot normal"></i> Normal Durak</span>
+                    <span><i class="legend-dot hub"></i> Aktarma Merkezi (Çoklu Hat)</span>
+                    <span><i class="legend-box"></i> Aktif Seferdeki Otobüs</span>
+                </div>
             </div>
 
-            <!-- Durak Yaklaşan Otobüsler -->
-            <div class="card">
-                <h2>⏱️ Durağa Yaklaşan Otobüsler</h2>
-                <div class="form-group">
-                    <label for="inspectStop">Durak Seç:</label>
-                    <select id="inspectStop" onchange="updateStopArrivals()"></select>
+            <!-- Aktif Sefer Tablosu -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Seferdeki Araçlar ve Operasyon Detayları</h2>
+                    <span class="panel-tag" id="busCountTag">0 Aktif Araç</span>
                 </div>
-                <div id="arrivalsList" class="arrivals-list"></div>
-            </div>
-        </section>
-
-        <!-- SAĞ PANEL: CANLI GÜZERGAH HARİTASI VE FİLO -->
-        <section class="panel right-panel">
-            <div class="card">
-                <div class="card-header">
-                    <h2>🗺️ Canlı Hat Görünümü</h2>
-                    <div class="line-tabs" id="lineTabs"></div>
+                <div class="table-responsive">
+                    <table class="fleet-table">
+                        <thead>
+                            <tr>
+                                <th>Hat Kodu</th>
+                                <th>Kapı No / Plaka</th>
+                                <th>Mevcut Konum</th>
+                                <th>Sonraki Durak</th>
+                                <th>Kalan Süre</th>
+                                <th>Doluluk Oranı</th>
+                                <th>Tarife / Donanım</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fleetTableBody"></tbody>
+                    </table>
                 </div>
-                <p class="subtitle" id="lineDescription"></p>
-
-                <!-- Görsel Hat Çizgisi ve Hareketli Otobüsler -->
-                <div class="visual-track-container">
-                    <div class="track-line" id="visualTrack"></div>
-                </div>
-
-                <!-- Hat Üzerindeki Aktif Otobüsler -->
-                <h3>Seferdeki Otobüsler</h3>
-                <div id="activeBusesList" class="buses-grid"></div>
             </div>
         </section>
     </main>

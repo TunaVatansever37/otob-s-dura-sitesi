@@ -1,308 +1,493 @@
-// İstanbul Hatları ve Durak Verileri (Her durak arası ortalama dakika süresiyle)
+// 1. DURAK AĞI (Lineer olmayan, kuzey-güney ve doğu-batı yönünde sapan koordinatlar)
+const STOPS = {
+    "BEY": { id: "BEY", name: "Beylikdüzü Sondurak", district: "Beylikdüzü", x: 70, y: 390, hub: false, features: "Kapalı Bekleme Alanı, Biletmatik" },
+    "AVC": { id: "AVC", name: "Avcılar Merkez", district: "Avcılar", x: 165, y: 340, hub: true, features: "Metrobüs Aktarma, Asansör" },
+    "ISP": { id: "ISP", name: "Ispartakule / Bahçeşehir", district: "Başakşehir", x: 140, y: 155, hub: false, features: "Akıllı Durak Panosu" },
+    "IKT": { id: "IKT", name: "İkitelli Sanayi", district: "Başakşehir", x: 255, y: 120, hub: true, features: "Metro M3 / M9 Aktarma" },
+    "KCK": { id: "KCK", name: "Küçükçekmece", district: "Küçükçekmece", x: 250, y: 375, hub: false, features: "Marmaray Aktarma" },
+    "SIR": { id: "SIR", name: "Şirinevler", district: "Bahçelievler", x: 345, y: 315, hub: false, features: "M1A Metro & Metrobüs" },
+    "CEV": { id: "CEV", name: "Cevizlibağ", district: "Zeytinburnu", x: 430, y: 330, hub: true, features: "T1 Tramvay & Metrobüs Merkezi" },
+    "TAK": { id: "TAK", name: "Taksim Meydan", district: "Beyoğlu", x: 505, y: 245, hub: true, features: "M2 Metro & Füniküler" },
+    "MEC": { id: "MEC", name: "Mecidiyeköy", district: "Şişli", x: 470, y: 165, hub: true, features: "M2 / M7 Metro & Metrobüs" },
+    "LEV": { id: "LEV", name: "4. Levent", district: "Kağıthane", x: 495, y: 80, hub: false, features: "M2 Metro Aktarma" },
+    "KAV": { id: "KAV", name: "Kavacık Köprüsü", district: "Beykoz", x: 645, y: 115, hub: false, features: "Kuzey Çevreyolu Bağlantısı" },
+    "KOZ": { id: "KOZ", name: "Kozyatağı", district: "Kadıköy", x: 705, y: 270, hub: true, features: "M4 / M8 Metro Aktarma" },
+    "KAD": { id: "KAD", name: "Kadıköy Rıhtım", district: "Kadıköy", x: 635, y: 355, hub: true, features: "Şehir Hatları Vapur & M4 Metro" },
+    "KRT": { id: "KRT", name: "Kartal Köprüsü", district: "Kartal", x: 810, y: 340, hub: false, features: "M4 Metro & YHT Bağlantısı" },
+    "TUZ": { id: "TUZ", name: "Tuzla Tersane", district: "Tuzla", x: 875, y: 400, hub: false, features: "Marmaray & Peron Alanı" }
+};
+
+// 2. OTOBÜS HATLARI (Farklı kollara sapan, keskin dönüşler ve köprü geçişleri içeren rotalar)
 const BUS_LINES = [
     {
         code: "34AS",
-        name: "Avcılar - Söğütlüçeşme (Metrobüs)",
-        color: "#ef4444",
-        avgMinutesPerStop: 4,
-        stops: ["Avcılar Merkez", "Küçükçekmece", "Şirinevler", "Cevizlibağ", "Mecidiyeköy", "Zincirlikuyu", "Söğütlüçeşme"]
+        name: "Avcılar - Kadıköy (Metrobüs Hattı)",
+        color: "#b91c1c", // Koyu Kırmızı
+        avgMinPerSegment: 5,
+        fare: "Tam: 27.00 TL / Öğrenci: 13.18 TL",
+        route: ["AVC", "KCK", "SIR", "CEV", "MEC", "KAD"]
+    },
+    {
+        code: "146T",
+        name: "Bahçeşehir - İkitelli - Taksim",
+        color: "#1d4ed8", // Kurumsal Lacivert
+        avgMinPerSegment: 7,
+        fare: "Tam: 20.00 TL / Öğrenci: 9.76 TL",
+        route: ["ISP", "IKT", "SIR", "CEV", "TAK"]
     },
     {
         code: "500T",
-        name: "Tuzla - Cevizlibağ",
-        color: "#3b82f6",
-        avgMinutesPerStop: 7,
-        stops: ["Tuzla", "Pendik", "Kartal", "Kozyatağı", "Kavacık", "4. Levent", "Mecidiyeköy", "Cevizlibağ"]
+        name: "Tuzla - Kavacık - Cevizlibağ",
+        color: "#15803d", // Koyu Orman Yeşili
+        avgMinPerSegment: 8,
+        fare: "Çift Bilet (Tam: 40.00 TL)",
+        route: ["TUZ", "KRT", "KOZ", "KAV", "LEV", "MEC", "CEV"]
     },
     {
         code: "145T",
-        name: "Beylikdüzü - Taksim",
-        color: "#10b981",
-        avgMinutesPerStop: 6,
-        stops: ["Beylikdüzü", "Avcılar Merkez", "Küçükçekmece", "Şirinevler", "Cevizlibağ", "Taksim"]
+        name: "Beylikdüzü - Taksim Ekspres",
+        color: "#b45309", // Kehribar / Kahve
+        avgMinPerSegment: 6,
+        fare: "Tam: 20.00 TL / Öğrenci: 9.76 TL",
+        route: ["BEY", "AVC", "KCK", "CEV", "TAK"]
+    },
+    {
+        code: "129T",
+        name: "Kozyatağı - Mecidiyeköy - Taksim",
+        color: "#4338ca", // İndigo
+        avgMinPerSegment: 6,
+        fare: "Tam: 20.00 TL / Öğrenci: 9.76 TL",
+        route: ["KOZ", "KAD", "MEC", "TAK"]
     }
 ];
 
-// Simülasyondaki Aktif Otobüsler (position: durak indeksi, örn: 1.5 = 1. durak ile 2. durağın ortası)
-let activeBuses = [
-    { id: "34-AS-01", lineCode: "34AS", position: 0.4, occupancy: "Yoğun (%85)" },
-    { id: "34-AS-02", lineCode: "34AS", position: 3.2, occupancy: "Orta (%55)" },
-    { id: "34-AS-03", lineCode: "34AS", position: 5.1, occupancy: "Az (%30)" },
-    { id: "500-T-01", lineCode: "500T", position: 1.5, occupancy: "Yoğun (%90)" },
-    { id: "500-T-02", lineCode: "500T", position: 4.8, occupancy: "Orta (%60)" },
-    { id: "145-T-01", lineCode: "145T", position: 0.8, occupancy: "Orta (%50)" },
-    { id: "145-T-02", lineCode: "145T", position: 3.5, occupancy: "Az (%25)" }
+// 3. AKTİF FİLO VERİLERİ
+let FLEET = [
+    { id: "A-104", plate: "34 HO 1923", lineCode: "34AS", segmentIndex: 0, progress: 0.45, occupancy: 82, model: "Mercedes Capacity (Körüklü)" },
+    { id: "A-118", plate: "34 HO 4412", lineCode: "34AS", segmentIndex: 2, progress: 0.70, occupancy: 55, model: "Mercedes Capacity (Körüklü)" },
+    { id: "A-125", plate: "34 HO 8801", lineCode: "34AS", segmentIndex: 4, progress: 0.20, occupancy: 40, model: "Otokar Kent XL" },
+    { id: "B-209", plate: "34 TP 3310", lineCode: "146T", segmentIndex: 0, progress: 0.60, occupancy: 65, model: "Otokar Kent LF" },
+    { id: "B-214", plate: "34 TP 7105", lineCode: "146T", segmentIndex: 2, progress: 0.35, occupancy: 48, model: "BMC Procity" },
+    { id: "C-501", plate: "34 TN 5001", lineCode: "500T", segmentIndex: 1, progress: 0.50, occupancy: 91, model: "Mercedes Conecto" },
+    { id: "C-508", plate: "34 TN 5042", lineCode: "500T", segmentIndex: 3, progress: 0.80, occupancy: 74, model: "Mercedes Conecto" },
+    { id: "C-512", plate: "34 TN 5089", lineCode: "500T", segmentIndex: 5, progress: 0.15, occupancy: 35, model: "Otokar Kent LF" },
+    { id: "D-402", plate: "34 BL 1453", lineCode: "145T", segmentIndex: 1, progress: 0.30, occupancy: 60, model: "BMC Procity" },
+    { id: "E-129", plate: "34 KD 1290", lineCode: "129T", segmentIndex: 0, progress: 0.55, occupancy: 50, model: "Mercedes Conecto" }
 ];
 
-let selectedLineCode = "34AS";
+let selectedLineFilter = "ALL";
 let simSpeed = 1;
-let simMinutes = 840; // 14:00
+let totalMinutes = 840; // 14:00 başlangıç
+let trafficMultiplier = 1.1; // 1.0 = Akıcı, 1.2 = Orta, 1.5 = Yoğun
 
-// Başlangıç Kurulumu
 window.onload = () => {
-    populateStops();
-    renderLineTabs();
-    updateUI();
+    initDropdowns();
+    renderFilterButtons();
+    drawStaticNetwork();
+    updateAllViews();
 
-    // Her 1 saniyede bir simülasyonu ilerlet
     setInterval(() => {
-        advanceSimulation();
-        updateUI();
+        stepSimulation();
+        updateAllViews();
     }, 1000);
 };
 
-// Tüm benzersiz durakları dropdown menülere doldur
-function populateStops() {
-    const allStops = new Set();
-    BUS_LINES.forEach(line => line.stops.forEach(s => allStops.add(s)));
-    const sortedStops = Array.from(allStops);
+function initDropdowns() {
+    const stopList = Object.values(STOPS).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+    const optionsHTML = stopList.map(s => `<option value="${s.id}">${s.name} (${s.district})</option>`).join("");
 
-    const selects = ["startStop", "endStop", "inspectStop"];
-    selects.forEach(id => {
-        const el = document.getElementById(id);
-        el.innerHTML = sortedStops.map(stop => `<option value="${stop}">${stop}</option>`).join("");
-    });
+    document.getElementById("startStop").innerHTML = optionsHTML;
+    document.getElementById("endStop").innerHTML = optionsHTML;
+    document.getElementById("inspectStop").innerHTML = optionsHTML;
 
-    // Varsayılan örnek seçimler
-    document.getElementById("startStop").value = "Avcılar Merkez";
-    document.getElementById("endStop").value = "Mecidiyeköy";
-    document.getElementById("inspectStop").value = "Cevizlibağ";
+    // Başlangıç örnek değerleri
+    document.getElementById("startStop").value = "ISP";
+    document.getElementById("endStop").value = "KAD";
+    document.getElementById("inspectStop").value = "CEV";
 }
 
-// Simülasyon hızını değiştir (1x -> 2x -> 5x)
+function swapStops() {
+    const startEl = document.getElementById("startStop");
+    const endEl = document.getElementById("endStop");
+    const temp = startEl.value;
+    startEl.value = endEl.value;
+    endEl.value = temp;
+    calculateRoute();
+}
+
 function toggleSpeed() {
     simSpeed = simSpeed === 1 ? 2 : (simSpeed === 2 ? 5 : 1);
-    document.getElementById("speedBtn").innerText = `Hız: ${simSpeed}x`;
+    document.getElementById("speedBtn").innerText = `Simülasyon Hızı: ${simSpeed}x`;
 }
 
-// Otobüsleri hareket ettir
-function advanceSimulation() {
-    simMinutes += 0.2 * simSpeed;
-    const hours = Math.floor(simMinutes / 60) % 24;
-    const mins = Math.floor(simMinutes % 60);
-    document.getElementById("clock").innerText = 
-        `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+// Simülasyon Adımı
+function stepSimulation() {
+    totalMinutes += 0.25 * simSpeed;
+    const hrs = Math.floor(totalMinutes / 60) % 24;
+    const mins = Math.floor(totalMinutes % 60);
+    document.getElementById("clock").innerText = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 
-    activeBuses.forEach(bus => {
+    FLEET.forEach(bus => {
         const line = BUS_LINES.find(l => l.code === bus.lineCode);
-        // Otobüsün hızı durak süresine göre ayarlanır
-        const step = (0.08 * simSpeed);
-        bus.position += step;
+        const speedStep = (0.07 * simSpeed) / trafficMultiplier;
+        bus.progress += speedStep;
 
-        // Son durağa geldiyse başa sar (yeni sefer)
-        if (bus.position >= line.stops.length - 1) {
-            bus.position = 0;
+        if (bus.progress >= 1) {
+            bus.progress -= 1;
+            bus.segmentIndex++;
+
+            // Yolcu iniş-biniş doluluk değişimi
+            const change = Math.floor(Math.random() * 15) - 7;
+            bus.occupancy = Math.min(98, Math.max(15, bus.occupancy + change));
+
+            // Son durağa ulaşıldıysa sefer başına dön
+            if (bus.segmentIndex >= line.route.length - 1) {
+                bus.segmentIndex = 0;
+            }
         }
     });
 }
 
-// 1. ÖZELLİK: Hangi duraktasın -> Hedef durağa hangi otobüs gider ve kaç dk sürer?
+// SVG Harita Üzerine Yolları ve Durakları Çiz
+function drawStaticNetwork() {
+    const routesLayer = document.getElementById("routesLayer");
+    const stopsLayer = document.getElementById("stopsLayer");
+    routesLayer.innerHTML = "";
+    stopsLayer.innerHTML = "";
+
+    // Hat güzergahlarını çiz (paralel hatların üst üste binmemesi için hafif ofset uygulanır)
+    BUS_LINES.forEach((line, lineIdx) => {
+        if (selectedLineFilter !== "ALL" && selectedLineFilter !== line.code) return;
+
+        const offset = (lineIdx - 2) * 3.5;
+        let pathData = "";
+
+        line.route.forEach((stopId, idx) => {
+            const stop = STOPS[stopId];
+            const x = stop.x + offset;
+            const y = stop.y + offset;
+            pathData += (idx === 0 ? `M ${x} ${y} ` : `L ${x} ${y} `);
+        });
+
+        const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pathEl.setAttribute("d", pathData);
+        pathEl.setAttribute("fill", "none");
+        pathEl.setAttribute("stroke", line.color);
+        pathEl.setAttribute("stroke-width", selectedLineFilter === line.code ? "4.5" : "3");
+        pathEl.setAttribute("stroke-linejoin", "round");
+        pathEl.setAttribute("stroke-linecap", "round");
+        pathEl.setAttribute("opacity", selectedLineFilter === "ALL" ? "0.75" : "1");
+        routesLayer.appendChild(pathEl);
+    });
+
+    // Durak noktalarını ve etiketlerini çiz
+    Object.values(STOPS).forEach(stop => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "stop-group");
+        g.setAttribute("onclick", `selectStopFromMap('${stop.id}')`);
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", stop.x);
+        circle.setAttribute("cy", stop.y);
+        circle.setAttribute("r", stop.hub ? "7" : "5");
+        circle.setAttribute("fill", stop.hub ? "#0f172a" : "#ffffff");
+        circle.setAttribute("stroke", "#0f172a");
+        circle.setAttribute("stroke-width", "2.5");
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", stop.x);
+        label.setAttribute("y", stop.y - 11);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", stop.hub ? "11.5" : "10.5");
+        label.setAttribute("font-weight", stop.hub ? "700" : "600");
+        label.setAttribute("fill", "#1e293b");
+        label.textContent = stop.name.split(" ")[0];
+
+        g.appendChild(circle);
+        g.appendChild(label);
+        stopsLayer.appendChild(g);
+    });
+}
+
+// Hareketli Otobüsleri SVG Üzerinde Güncelle
+function updateMapBuses() {
+    const busesLayer = document.getElementById("busesLayer");
+    busesLayer.innerHTML = "";
+
+    FLEET.forEach(bus => {
+        if (selectedLineFilter !== "ALL" && selectedLineFilter !== bus.lineCode) return;
+
+        const line = BUS_LINES.find(l => l.code === bus.lineCode);
+        const startStop = STOPS[line.route[bus.segmentIndex]];
+        const endStop = STOPS[line.route[bus.segmentIndex + 1]];
+
+        const currentX = startStop.x + (endStop.x - startStop.x) * bus.progress;
+        const currentY = startStop.y + (endStop.y - startStop.y) * bus.progress;
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${currentX - 18}, ${currentY - 9})`);
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("width", "36");
+        rect.setAttribute("height", "18");
+        rect.setAttribute("rx", "3");
+        rect.setAttribute("fill", line.color);
+        rect.setAttribute("stroke", "#ffffff");
+        rect.setAttribute("stroke-width", "1.5");
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", "18");
+        text.setAttribute("y", "12.5");
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("fill", "#ffffff");
+        text.setAttribute("font-size", "9.5");
+        text.setAttribute("font-weight", "700");
+        text.textContent = line.code;
+
+        g.appendChild(rect);
+        g.appendChild(text);
+        busesLayer.appendChild(g);
+    });
+}
+
+// ROTA VE AKTARMA HESAPLAMA ALGORİTMASI
 function calculateRoute() {
-    const start = document.getElementById("startStop").value;
-    const end = document.getElementById("endStop").value;
+    const startId = document.getElementById("startStop").value;
+    const endId = document.getElementById("endStop").value;
     const resultBox = document.getElementById("routeResult");
     resultBox.classList.remove("hidden");
 
-    if (start === end) {
-        resultBox.innerHTML = `<p style="color: var(--warning);">⚠️ Zaten <b>${start}</b> durağındasın!</p>`;
+    if (startId === endId) {
+        resultBox.innerHTML = `<p style="color:var(--warning); font-weight:600;">Başlangıç ve hedef durak aynı seçildi.</p>`;
         return;
     }
 
-    let directOptions = [];
+    let directRoutes = [];
 
-    // Direkt giden hatları bul
+    // 1. Adım: Direkt Hat Kontrolü
     BUS_LINES.forEach(line => {
-        const startIdx = line.stops.indexOf(start);
-        const endIdx = line.stops.indexOf(end);
+        const sIdx = line.route.indexOf(startId);
+        const eIdx = line.route.indexOf(endId);
 
-        if (startIdx !== -1 && endIdx !== -1 && startIdx < endIdx) {
-            const stopCount = endIdx - startIdx;
-            const travelTime = stopCount * line.avgMinutesPerStop;
+        if (sIdx !== -1 && eIdx !== -1 && sIdx < eIdx) {
+            const stopsCount = eIdx - sIdx;
+            const travelMinutes = Math.round(stopsCount * line.avgMinPerSegment * trafficMultiplier);
+            const waitMinutes = getNextBusETA(line.code, sIdx);
 
-            // Bu hatta başlangıç durağına en yakın otobüsü bul
-            const waitTime = getNearestBusETA(line.code, startIdx);
-
-            directOptions.push({
+            directRoutes.push({
                 line,
-                stopCount,
-                travelTime,
-                waitTime,
-                totalTime: travelTime + (waitTime !== null ? waitTime : 0)
+                stopsCount,
+                travelMinutes,
+                waitMinutes,
+                totalMinutes: travelMinutes + (waitMinutes || 5)
             });
         }
     });
 
-    if (directOptions.length > 0) {
-        let html = `<h4>✅ Direkt Giden Hatlar (${start} ➔ ${end})</h4>`;
-        directOptions.forEach(opt => {
-            const waitText = opt.waitTime !== null 
-                ? `Durağa gelmesine <b>${opt.waitTime} dk</b> var` 
-                : `Şu an yaklaşan araç yok`;
-
+    if (directRoutes.length > 0) {
+        let html = `<div style="font-weight:700; margin-bottom:8px; color:var(--success);">Direkt Ulaşım Seçenekleri (${directRoutes.length} Hat)</div>`;
+        directRoutes.forEach(r => {
+            const waitInfo = r.waitMinutes !== null ? `${r.waitMinutes} dk sonra durakta` : `Sefer bekleniyor`;
             html += `
-                <div class="route-option">
+                <div class="route-card">
                     <div>
-                        <span class="badge" style="background:${opt.line.color}">${opt.line.code}</span>
-                        <strong>${opt.line.name}</strong>
+                        <span class="line-badge" style="background:${r.line.color}">${r.line.code}</span>
+                        <strong>${r.line.name}</strong>
                     </div>
-                    <div style="font-size:0.88rem; margin-top:4px; color:#cbd5e1;">
-                        • Yolculuk Süresi: <b>${opt.travelTime} dk</b> (${opt.stopCount} durak)<br>
-                        • Bekleme: ${waitText}<br>
-                        • Toplam Tahmini Varış: <b style="color:var(--accent)">~${opt.totalTime} dk</b>
+                    <div style="font-size:12.5px; color:var(--text-secondary); margin-top:5px;">
+                        • Durak Sayısı: <strong>${r.stopsCount} durak</strong> (${r.travelMinutes} dk yolculuk)<br>
+                        • Araç Bekleme: <strong>${waitInfo}</strong><br>
+                        • Toplam Tahmini Süre: <strong style="color:var(--primary)">${r.totalMinutes} dakika</strong><br>
+                        • Ücret Tarifesi: ${r.line.fare}
                     </div>
                 </div>
             `;
         });
         resultBox.innerHTML = html;
-    } else {
-        // Aktarma önerisi (Örn: Cevizlibağ üzerinden)
-        resultBox.innerHTML = `
-            <p style="color: var(--warning);">🔄 <b>${start}</b> ile <b>${end}</b> arasında tek vasıta yok.</p>
-            <p style="font-size:0.85rem; margin-top:6px; color:#cbd5e1;">
-                💡 <b>Aktarma Önerisi:</b> Önce <b>Cevizlibağ</b> veya <b>Mecidiyeköy</b> yönüne giden bir hatta binip oradan aktarma yapabilirsin.
-            </p>
-        `;
-    }
-}
-
-// Belirli bir durağa en yakın otobüsün kaç dakikaya geleceğini hesapla
-function getNearestBusETA(lineCode, targetStopIdx) {
-    const line = BUS_LINES.find(l => l.code === lineCode);
-    const busesOnLine = activeBuses.filter(b => b.lineCode === lineCode && b.position <= targetStopIdx);
-
-    if (busesOnLine.length === 0) return null;
-
-    // Durağa en yakın olanı seç (position değeri targetStopIdx'e en yakın olan)
-    busesOnLine.sort((a, b) => b.position - a.position);
-    const nearest = busesOnLine[0];
-    const remainingStops = targetStopIdx - nearest.position;
-    return Math.max(1, Math.round(remainingStops * line.avgMinutesPerStop));
-}
-
-// 2. ÖZELLİK: Seçili durağa yaklaşan tüm otobüsleri ve dakikalarını göster
-function updateStopArrivals() {
-    const selectedStop = document.getElementById("inspectStop").value;
-    const container = document.getElementById("arrivalsList");
-    let arrivals = [];
-
-    BUS_LINES.forEach(line => {
-        const stopIdx = line.stops.indexOf(selectedStop);
-        if (stopIdx !== -1) {
-            activeBuses
-                .filter(b => b.lineCode === line.code && b.position <= stopIdx)
-                .forEach(bus => {
-                    const remainingStops = stopIdx - bus.position;
-                    const etaMinutes = Math.max(1, Math.round(remainingStops * line.avgMinutesPerStop));
-                    arrivals.push({
-                        line,
-                        bus,
-                        etaMinutes,
-                        stopsAway: Math.ceil(remainingStops)
-                    });
-                });
-        }
-    });
-
-    arrivals.sort((a, b) => a.etaMinutes - b.etaMinutes);
-
-    if (arrivals.length === 0) {
-        container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Bu durağa şu an yaklaşan otobüs bulunmuyor.</p>`;
         return;
     }
 
-    container.innerHTML = arrivals.map(item => {
-        const isSoon = item.etaMinutes <= 2;
-        return `
-            <div class="arrival-item">
-                <div>
-                    <span class="badge" style="background:${item.line.color}">${item.line.code}</span>
-                    <strong>${item.bus.id}</strong>
-                    <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
-                        ${item.stopsAway === 0 ? "Durağa girmek üzere" : `${item.stopsAway} durak geride`} • ${item.bus.occupancy}
-                    </div>
-                </div>
-                <div class="arrival-time ${isSoon ? 'soon' : ''}">
-                    ${item.etaMinutes <= 1 ? "Geldi (1 dk)" : `${item.etaMinutes} dk`}
-                </div>
-            </div>
-        `;
-    }).join("");
-}
+    // 2. Adım: Tek Aktarmalı Rota Arama
+    let transferOptions = [];
+    BUS_LINES.forEach(firstLine => {
+        const sIdx = firstLine.route.indexOf(startId);
+        if (sIdx === -1) return;
 
-// Sağ Panel: Hat Sekmeleri ve Görsel Harita
-function renderLineTabs() {
-    const tabsContainer = document.getElementById("lineTabs");
-    tabsContainer.innerHTML = BUS_LINES.map(line => `
-        <button class="tab-btn ${line.code === selectedLineCode ? 'active' : ''}" 
-                style="${line.code === selectedLineCode ? `background:${line.color}; color:white;` : ''}"
-                onclick="selectLine('${line.code}')">
-            ${line.code}
-        </button>
-    `).join("");
-}
+        // İlk hattın sonraki duraklarını olası aktarma noktası olarak kontrol et
+        for (let i = sIdx + 1; i < firstLine.route.length; i++) {
+            const transferStopId = firstLine.route[i];
 
-function selectLine(code) {
-    selectedLineCode = code;
-    renderLineTabs();
-    updateUI();
-}
+            BUS_LINES.forEach(secondLine => {
+                if (firstLine.code === secondLine.code) return;
+                const tIdx = secondLine.route.indexOf(transferStopId);
+                const eIdx = secondLine.route.indexOf(endId);
 
-function updateUI() {
-    updateStopArrivals();
+                if (tIdx !== -1 && eIdx !== -1 && tIdx < eIdx) {
+                    const leg1Time = Math.round((i - sIdx) * firstLine.avgMinPerSegment * trafficMultiplier);
+                    const leg2Time = Math.round((eIdx - tIdx) * secondLine.avgMinPerSegment * trafficMultiplier);
+                    const transferWait = 4; // Ortalama aktarma yürüme/bekleme süresi
 
-    const line = BUS_LINES.find(l => l.code === selectedLineCode);
-    document.getElementById("lineDescription").innerText = `${line.name} • Durak arası ort. ${line.avgMinutesPerStop} dk`;
-
-    // Görsel hat çizgisini oluştur
-    const track = document.getElementById("visualTrack");
-    const totalSegments = line.stops.length - 1;
-
-    let trackHTML = line.stops.map(stop => `
-        <div class="stop-node" onclick="inspectSpecificStop('${stop}')" title="Durağa gelen otobüsleri gör">
-            <div class="stop-dot" style="border-color:${line.color}"></div>
-            <span class="stop-name">${stop}</span>
-        </div>
-    `).join("");
-
-    // Bu hattaki otobüsleri çizgi üzerine yerleştir
-    const lineBuses = activeBuses.filter(b => b.lineCode === line.code);
-    lineBuses.forEach(bus => {
-        const percent = (bus.position / totalSegments) * 100;
-        // Kenarlardan taşmaması için 3% ile 97% arasına sabitle
-        const clampedPercent = Math.min(96, Math.max(4, percent));
-        trackHTML += `
-            <div class="bus-marker" style="left: ${clampedPercent}%; background: ${line.color}; color: white;">
-                🚌 ${bus.id.split('-').pop()}
-            </div>
-        `;
+                    transferOptions.push({
+                        firstLine,
+                        secondLine,
+                        transferStop: STOPS[transferStopId],
+                        leg1Stops: i - sIdx,
+                        leg2Stops: eIdx - tIdx,
+                        totalTime: leg1Time + leg2Time + transferWait
+                    });
+                }
+            });
+        }
     });
 
-    track.innerHTML = trackHTML;
-
-    // Alt kısımdaki otobüs durum kartları
-    const busesList = document.getElementById("activeBusesList");
-    busesList.innerHTML = lineBuses.map(bus => {
-        const currentStopIdx = Math.floor(bus.position);
-        const nextStopIdx = Math.min(line.stops.length - 1, currentStopIdx + 1);
-        const minsToNext = Math.max(1, Math.round((nextStopIdx - bus.position) * line.avgMinutesPerStop));
-
-        return `
-            <div class="bus-card">
-                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                    <strong>🚌 ${bus.id}</strong>
-                    <span style="color:var(--accent); font-weight:bold;">${minsToNext} dk</span>
-                </div>
-                <div style="color:var(--text-muted); font-size:0.8rem;">
-                    Sonraki Durak: <b style="color:var(--text)">${line.stops[nextStopIdx]}</b><br>
-                    Doluluk: ${bus.occupancy}
+    if (transferOptions.length > 0) {
+        transferOptions.sort((a, b) => a.totalTime - b.totalTime);
+        const best = transferOptions[0];
+        resultBox.innerHTML = `
+            <div style="font-weight:700; margin-bottom:8px; color:var(--primary);">1 Aktarmalı En Hızlı Güzergah</div>
+            <div class="route-card">
+                <div style="font-size:12.5px; color:var(--text-main);">
+                    <strong>1. Aşama:</strong> <span class="line-badge" style="background:${best.firstLine.color}">${best.firstLine.code}</span> hattına binin (${best.leg1Stops} durak).<br>
+                    <strong>2. Aktarma Noktası:</strong> <u>${best.transferStop.name}</u> durağında inin.<br>
+                    <strong>3. Aşama:</strong> <span class="line-badge" style="background:${best.secondLine.color}">${best.secondLine.code}</span> hattına aktarma yapın (${best.leg2Stops} durak).<br>
+                    <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-strong);">
+                        Toplam Tahmini Yolculuk Süresi: <strong style="color:var(--primary)">${best.totalTime} dakika</strong>
+                    </div>
                 </div>
             </div>
+        `;
+    } else {
+        resultBox.innerHTML = `<p style="color:var(--danger); font-size:12.5px;">Seçilen iki durak arasında aktif yönlü güzergah bağlantısı bulunamadı (Ters yön kontrolü yapınız).</p>`;
+    }
+}
+
+// Belirli durağa yaklaşan en yakın otobüsün süresini bul
+function getNextBusETA(lineCode, targetStopIdx) {
+    const line = BUS_LINES.find(l => l.code === lineCode);
+    const approaching = FLEET.filter(b => b.lineCode === lineCode && b.segmentIndex < targetStopIdx);
+
+    if (approaching.length === 0) return null;
+
+    approaching.sort((a, b) => (b.segmentIndex + b.progress) - (a.segmentIndex + a.progress));
+    const nearest = approaching[0];
+    const remainingSegments = targetStopIdx - (nearest.segmentIndex + nearest.progress);
+    return Math.max(1, Math.round(remainingSegments * line.avgMinPerSegment * trafficMultiplier));
+}
+
+// Durak Detayları ve Yaklaşan Araçlar Listesi
+function updateStopDetails() {
+    const stopId = document.getElementById("inspectStop").value;
+    const stop = STOPS[stopId];
+
+    // Duraktan geçen hatları listele
+    const passingLines = BUS_LINES.filter(l => l.route.includes(stopId));
+    const linesBadges = passingLines.map(l => `<span class="line-badge" style="background:${l.color}">${l.code}</span>`).join("");
+
+    document.getElementById("stopMetaInfo").innerHTML = `
+        <strong>${stop.name}</strong> (${stop.district})<br>
+        Donanım: ${stop.features}<br>
+        <div style="margin-top:6px;">Geçen Hatlar: ${linesBadges}</div>
+    `;
+
+    const arrivalsContainer = document.getElementById("arrivalsList");
+    let arrivals = [];
+
+    passingLines.forEach(line => {
+        const targetIdx = line.route.indexOf(stopId);
+        FLEET.filter(b => b.lineCode === line.code && b.segmentIndex < targetIdx).forEach(bus => {
+            const remSegments = targetIdx - (bus.segmentIndex + bus.progress);
+            const eta = Math.max(1, Math.round(remSegments * line.avgMinPerSegment * trafficMultiplier));
+            arrivals.push({
+                line,
+                bus,
+                eta,
+                stopsLeft: Math.ceil(remSegments)
+            });
+        });
+    });
+
+    arrivals.sort((a, b) => a.eta - b.eta);
+
+    if (arrivals.length === 0) {
+        arrivalsContainer.innerHTML = `<p class="muted-text">Bu durağa şu an yaklaşmakta olan araç bulunmuyor.</p>`;
+        return;
+    }
+
+    arrivalsContainer.innerHTML = arrivals.map(item => `
+        <div class="arrival-row">
+            <div>
+                <span class="line-badge" style="background:${item.line.color}">${item.line.code}</span>
+                <strong>${item.bus.plate}</strong>
+                <div class="muted-text">${item.stopsLeft} durak kaldı • Doluluk: %${item.bus.occupancy}</div>
+            </div>
+            <div class="arrival-eta ${item.eta <= 2 ? 'urgent' : ''}">
+                ${item.eta} dk
+            </div>
+        </div>
+    `).join("");
+}
+
+// Hat Filtreleme Butonları
+function renderFilterButtons() {
+    const container = document.getElementById("lineFilters");
+    let html = `<button class="filter-btn ${selectedLineFilter === 'ALL' ? 'active' : ''}" onclick="setLineFilter('ALL')">Tüm Hatlar</button>`;
+    BUS_LINES.forEach(line => {
+        html += `<button class="filter-btn ${selectedLineFilter === line.code ? 'active' : ''}" onclick="setLineFilter('${line.code}')">${line.code}</button>`;
+    });
+    container.innerHTML = html;
+}
+
+function setLineFilter(code) {
+    selectedLineFilter = code;
+    renderFilterButtons();
+    drawStaticNetwork();
+    updateAllViews();
+
+    const summary = document.getElementById("activeLineSummary");
+    if (code === "ALL") {
+        summary.innerText = "Tüm hatlar gösteriliyor. Detay için haritadaki duraklara tıklayın.";
+    } else {
+        const line = BUS_LINES.find(l => l.code === code);
+        summary.innerText = `${line.code} (${line.name}) • ${line.fare}`;
+    }
+}
+
+function selectStopFromMap(stopId) {
+    document.getElementById("inspectStop").value = stopId;
+    updateStopDetails();
+}
+
+// Alt Operasyon Tablosunu Güncelle
+function updateFleetTable() {
+    const tbody = document.getElementById("fleetTableBody");
+    const visibleFleet = selectedLineFilter === "ALL" 
+        ? FLEET 
+        : FLEET.filter(b => b.lineCode === selectedLineFilter);
+
+    document.getElementById("busCountTag").innerText = `${visibleFleet.length} Aktif Araç`;
+
+    tbody.innerHTML = visibleFleet.map(bus => {
+        const line = BUS_LINES.find(l => l.code === bus.lineCode);
+        const currentStop = STOPS[line.route[bus.segmentIndex]];
+        const nextStop = STOPS[line.route[bus.segmentIndex + 1]];
+        const remMin = Math.max(1, Math.round((1 - bus.progress) * line.avgMinPerSegment * trafficMultiplier));
+
+        return `
+            <tr>
+                <td><span class="line-badge" style="background:${line.color}">${line.code}</span></td>
+                <td><strong>${bus.id}</strong> <span class="muted-text">(${bus.plate})</span></td>
+                <td>${currentStop.name} çıkışı</td>
+                <td><strong>${nextStop.name}</strong></td>
+                <td style="color:var(--primary); font-weight:700;">${remMin} dk</td>
+                <td>%${bus.occupancy}</td>
+                <td class="muted-text">${bus.model}</td>
+            </tr>
         `;
     }).join("");
 }
 
-// Görsel haritadaki bir durağa tıklayınca sol panelde o durağı seç
-function inspectSpecificStop(stopName) {
-    document.getElementById("inspectStop").value = stopName;
-    updateStopArrivals();
+function updateAllViews() {
+    updateMapBuses();
+    updateStopDetails();
+    updateFleetTable();
 }
