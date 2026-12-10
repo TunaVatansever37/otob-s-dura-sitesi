@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Otobüs ve Durak Takip Sistemi</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>🚌 Canlı Otobüs & Rota Takip Sistemi</h1>
+            <div class="sim-controls">
+                <span id="clock">14:00</span>
+                <button id="speedBtn" onclick="toggleSpeed()">Hız: 1x</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- SOL PANEL: ROTA HESAPLAYICI & DURAK SORGULAMA -->
+        <section class="panel left-panel">
+            <!-- Rota Planlayıcı -->
+            <div class="card">
+                <h2>🧭 Nereye Gideceksin?</h2>
+                <div class="form-group">
+                    <label for="startStop">Bulunduğun Durak:</label>
+                    <select id="startStop"></select>
+                </div>
+                <div class="form-group">
+                    <label for="endStop">Hedef Durak:</label>
+                    <select id="endStop"></select>
+                </div>
+                <button class="primary-btn" onclick="calculateRoute()">Rota & Süre Hesapla</button>
+                
+                <div id="routeResult" class="route-result hidden"></div>
+            </div>
+
+            <!-- Durak Yaklaşan Otobüsler -->
+            <div class="card">
+                <h2>⏱️ Durağa Yaklaşan Otobüsler</h2>
+                <div class="form-group">
+                    <label for="inspectStop">Durak Seç:</label>
+                    <select id="inspectStop" onchange="updateStopArrivals()"></select>
+                </div>
+                <div id="arrivalsList" class="arrivals-list"></div>
+            </div>
+        </section>
+
+        <!-- SAĞ PANEL: CANLI GÜZERGAH HARİTASI VE FİLO -->
+        <section class="panel right-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2>🗺️ Canlı Hat Görünümü</h2>
+                    <div class="line-tabs" id="lineTabs"></div>
+                </div>
+                <p class="subtitle" id="lineDescription"></p>
+
+                <!-- Görsel Hat Çizgisi ve Hareketli Otobüsler -->
+                <div class="visual-track-container">
+                    <div class="track-line" id="visualTrack"></div>
+                </div>
+
+                <!-- Hat Üzerindeki Aktif Otobüsler -->
+                <h3>Seferdeki Otobüsler</h3>
+                <div id="activeBusesList" class="buses-grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
